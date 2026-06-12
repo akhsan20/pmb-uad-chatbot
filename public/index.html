@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chatbot PMB UAD – Universitas Ahmad Dahlan</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-wrapper {
+      width: 100%;
+      max-width: 760px;
+      height: 96vh;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+      overflow: hidden;
+    }
+
+    /* Header */
+    .chat-header {
+      background: linear-gradient(135deg, #003399 0%, #0055cc 100%);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .chat-header .avatar {
+      width: 48px;
+      height: 48px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .chat-header .info h1 { font-size: 17px; font-weight: 700; }
+    .chat-header .info p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+    .chat-header .status-dot {
+      width: 8px; height: 8px;
+      background: #4ade80;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+    .btn-reset {
+      margin-left: auto;
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-reset:hover { background: rgba(255,255,255,0.35); }
+
+    /* Messages */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+    .chat-messages::-webkit-scrollbar { width: 5px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+    .bubble-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .bubble-row.user { flex-direction: row-reverse; }
+
+    .bubble-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .bubble-row.bot .bubble-avatar { background: #e8eef8; }
+    .bubble-row.user .bubble-avatar { background: #003399; color: #fff; }
+
+    .bubble {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .bubble-row.bot .bubble {
+      background: #f0f4ff;
+      border: 1px solid #dde6ff;
+      border-bottom-left-radius: 4px;
+      color: #1a1a2e;
+    }
+    .bubble-row.user .bubble {
+      background: #003399;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble .bubble-time {
+      font-size: 10px;
+      opacity: 0.55;
+      margin-top: 5px;
+      display: block;
+      text-align: right;
+    }
+
+    /* Typing indicator */
+    .typing {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 12px 16px;
+      background: #f0f4ff;
+      border: 1px solid #dde6ff;
+      border-radius: 16px;
+      border-bottom-left-radius: 4px;
+      width: fit-content;
+    }
+    .typing span {
+      width: 7px; height: 7px;
+      background: #7090cc;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    /* Quick suggestions */
+    .suggestions {
+      padding: 0 20px 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .suggestion-btn {
+      background: #f0f4ff;
+      border: 1px solid #ccd9ff;
+      color: #003399;
+      padding: 6px 13px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .suggestion-btn:hover { background: #003399; color: #fff; }
+
+    /* Input area */
+    .chat-input-area {
+      padding: 14px 20px;
+      border-top: 1px solid #e8eef8;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      background: #fff;
+    }
+    .chat-input-area textarea {
+      flex: 1;
+      border: 1.5px solid #dde6ff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+      line-height: 1.5;
+      max-height: 120px;
+      transition: border-color 0.2s;
+    }
+    .chat-input-area textarea:focus { border-color: #003399; }
+    .btn-send {
+      width: 44px; height: 44px;
+      background: #003399;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-send:hover { background: #0044cc; }
+    .btn-send:disabled { background: #c0c8e0; cursor: not-allowed; }
+
+    .chat-footer {
+      text-align: center;
+      font-size: 11px;
+      color: #aaa;
+      padding: 6px;
+    }
+
+    /* System message */
+    .system-msg {
+      text-align: center;
+      font-size: 12px;
+      color: #888;
+      background: #f8f9fc;
+      border-radius: 8px;
+      padding: 6px 12px;
+      align-self: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-wrapper">
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="avatar">🎓</div>
+      <div class="info">
+        <h1>Asisten PMB UAD</h1>
+        <p><span class="status-dot"></span>Universitas Ahmad Dahlan Yogyakarta</p>
+      </div>
+      <button class="btn-reset" onclick="resetChat()">🔄 Reset</button>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="messages">
+      <div class="system-msg">💡 Tanya apa saja seputar Penerimaan Mahasiswa Baru UAD</div>
+      <div class="bubble-row bot">
+        <div class="bubble-avatar">🤖</div>
+        <div class="bubble">
+          Halo! Selamat datang di layanan informasi <strong>PMB Universitas Ahmad Dahlan (UAD) Yogyakarta</strong>. 😊<br><br>
+          Saya siap membantu Anda mendapatkan informasi seputar pendaftaran, program studi, biaya kuliah, beasiswa, dan lainnya.<br><br>
+          Silakan tanyakan apa yang ingin Anda ketahui!
+          <span class="bubble-time" id="welcome-time"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick suggestions -->
+    <div class="suggestions" id="suggestions">
+      <button class="suggestion-btn" onclick="sendSuggestion(this.textContent)">📋 Cara daftar PMB</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.textContent)">📅 Jadwal pendaftaran</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.textContent)">💰 Biaya kuliah UAD</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.textContent)">🎓 Program studi tersedia</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.textContent)">🏆 Info beasiswa UAD</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.textContent)">📝 Syarat pendaftaran</button>
+    </div>
+
+    <!-- Input area -->
+    <div class="chat-input-area">
+      <textarea
+        id="userInput"
+        placeholder="Ketik pertanyaan Anda tentang PMB UAD..."
+        rows="1"
+        onkeydown="handleKeyDown(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="btn-send" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="chat-footer">Powered by Groq AI • Data dari pmb.uad.ac.id</div>
+  </div>
+
+  <script>
+    // Set waktu welcome message
+    document.getElementById('welcome-time').textContent = formatTime(new Date());
+
+    const sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+    let isLoading = false;
+
+    function formatTime(date) {
+      return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function scrollToBottom() {
+      const el = document.getElementById('messages');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function addBubble(role, text) {
+      const messages = document.getElementById('messages');
+      const row = document.createElement('div');
+      row.className = `bubble-row ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'bubble-avatar';
+      avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                             .replace(/\n/g, '<br>');
+
+      const time = document.createElement('span');
+      time.className = 'bubble-time';
+      time.textContent = formatTime(new Date());
+      bubble.appendChild(time);
+
+      row.appendChild(avatar);
+      row.appendChild(bubble);
+      messages.appendChild(row);
+      scrollToBottom();
+      return row;
+    }
+
+    function showTyping() {
+      const messages = document.getElementById('messages');
+      const row = document.createElement('div');
+      row.className = 'bubble-row bot';
+      row.id = 'typing-indicator';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'bubble-avatar';
+      avatar.textContent = '🤖';
+
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.innerHTML = '<span></span><span></span><span></span>';
+
+      row.appendChild(avatar);
+      row.appendChild(typing);
+      messages.appendChild(row);
+      scrollToBottom();
+    }
+
+    function removeTyping() {
+      const el = document.getElementById('typing-indicator');
+      if (el) el.remove();
+    }
+
+    async function sendMessage() {
+      if (isLoading) return;
+      const input = document.getElementById('userInput');
+      const message = input.value.trim();
+      if (!message) return;
+
+      // Sembunyikan suggestions setelah pertama kali chat
+      document.getElementById('suggestions').style.display = 'none';
+
+      input.value = '';
+      input.style.height = 'auto';
+      isLoading = true;
+      document.getElementById('sendBtn').disabled = true;
+
+      addBubble('user', message);
+      showTyping();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, sessionId }),
+        });
+
+        const data = await res.json();
+        removeTyping();
+
+        if (res.ok) {
+          addBubble('bot', data.reply);
+        } else {
+          addBubble('bot', '⚠️ ' + (data.error || 'Terjadi kesalahan. Silakan coba lagi.'));
+        }
+      } catch (err) {
+        removeTyping();
+        addBubble('bot', '⚠️ Tidak dapat terhubung ke server. Pastikan server berjalan.');
+      }
+
+      isLoading = false;
+      document.getElementById('sendBtn').disabled = false;
+      input.focus();
+    }
+
+    function sendSuggestion(text) {
+      document.getElementById('userInput').value = text;
+      sendMessage();
+    }
+
+    async function resetChat() {
+      if (!confirm('Reset percakapan?')) return;
+      await fetch('/api/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+      });
+      const messages = document.getElementById('messages');
+      messages.innerHTML = '';
+      document.getElementById('suggestions').style.display = 'flex';
+      // Re-render welcome
+      messages.innerHTML = `
+        <div class="system-msg">💡 Tanya apa saja seputar Penerimaan Mahasiswa Baru UAD</div>
+        <div class="bubble-row bot">
+          <div class="bubble-avatar">🤖</div>
+          <div class="bubble">
+            Halo! Selamat datang kembali di layanan informasi <strong>PMB UAD</strong>. 😊<br><br>
+            Ada yang bisa saya bantu?
+            <span class="bubble-time">${formatTime(new Date())}</span>
+          </div>
+        </div>`;
+    }
+  </script>
+</body>
+</html>
